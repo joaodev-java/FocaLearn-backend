@@ -1,6 +1,7 @@
-package com.focaAI.learningService.infraestructure.web;
+package com.focaAI.learningService.domain.controller;
 
 
+import com.focaAI.learningService.domain.service.AssistantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,8 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 
 public class AssistantController {
-
-
 
     private final AssistantService assistantService;
 

@@ -3,9 +3,7 @@ package com.focaAI.learningService.domain.dto;
 
 import java.util.List;
 
-public class RequestDto {
-
-
+public class AssistantRequestDTO {
 
     public record RequestBody(List<Content> contents){}
     public record Content(List<Part> parts) {}

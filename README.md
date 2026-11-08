@@ -33,23 +33,28 @@ O FocaLearn é uma plataforma de estudo guiada por IA. O aluno escolhe um assunt
 ## Tecnologias
 
 | Camada   | Tecnologias                                              |
-|----------|----------------------------------------------------------
-| Backend  | Java, Spring Boot, Jackson                               |
+|----------|----------------------------------------------------------|
+| Backend  | Java 21, Spring Boot, Spring Data JPA, Jackson           |
+| Banco    | PostgreSQL (Supabase)                                    |
 | IA       | Groq (principal) e Google Gemini (fallback)              |
 
 ## Pré-requisitos
 
 - Java 21 ou superior
+- - Uma conta/banco configurado no [Supabase](https://supabase.com) (ou PostgreSQL local)
 - Uma chave de API da [Groq](https://console.groq.com) e/ou do [Google AI Studio](https://aistudio.google.com)
 
 ## Configuração
 
-As chaves **nunca** ficam no repositório. O `application.properties` lê variáveis de ambiente:
+As credenciais e chaves **nunca** ficam no repositório. O `application.yaml` lê variáveis de ambiente:
 
-| Variável           | Descrição                  |
-|--------------------|----------------------------|
-| `GROQ_API_KEY`     | Chave da API da Groq       |
-| `GOOGLEAI_API_KEY` | Chave da API do Google AI  |
+| Variável                     | Descrição                  |
+|------------------------------|----------------------------|
+| `SPRING_DATASOURCE_URL`      | URL de conexão do Supabase |
+| `SPRING_DATASOURCE_USERNAME` | Usuário do banco de dados  |
+| `SPRING_DATASOURCE_PASSWORD` | Senha do banco de dados    |
+| `GROQ_API_KEY`               | Chave da API da Groq       |
+| `GOOGLEAI_API_KEY`           | Chave da API do Google AI  |
 
 Defina as variáveis antes de rodar o backend.
 

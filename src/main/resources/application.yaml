@@ -6,6 +6,18 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties.hibernate:
+      dialect: org.hibernate.dialect.PostgreSQLDialect
 
 gemini:
   baseurl: https://generativelanguage.googleapis.com/v1beta/
@@ -13,7 +25,6 @@ gemini:
 
 googleai:
   api:
-    #key: AQ.Ab8RN6K_YSwvSkReBoRQVoZkfGQMFAzGZLttJyuZ4EORWO2frg
     key: ${GEMINI_API_KEY}
 
 
@@ -26,7 +37,6 @@ googleai:
 
 groq:
   api:
-    #key : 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
     key: ${GROQ_API_KEY}
   baseurl : https://api.groq.com/openai/v1
   models : openai/gpt-oss-120b, openai/gpt-oss-20b
