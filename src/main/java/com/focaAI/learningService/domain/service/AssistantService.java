@@ -209,11 +209,11 @@ public class AssistantService {
     /*public String callChatCliente(String prompt, String message) {
 
         String promptFull = prompt.concat(message);
-        var requestBody = new RequestDto.RequestBody(
+        var requestBody = new AssistantRequestDTO.RequestBody(
                 List.of(
-                        new RequestDto.Content(
+                        new AssistantRequestDTO.Content(
                                 List.of(
-                                        new RequestDto.Part(promptFull)
+                                        new AssistantRequestDTO.Part(promptFull)
                                 )
                         )
                 )
