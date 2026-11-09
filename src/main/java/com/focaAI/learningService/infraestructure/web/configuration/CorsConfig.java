@@ -10,7 +10,7 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/assistant/**")
-                .allowedOrigins("http://localhost:4200") // troque pela origem do seu front
+                .allowedOrigins("https://focalearn-frontend.netlify.app/") // troque pela origem do seu front
                 .allowedMethods("POST", "GET", "OPTIONS")
                 .allowedHeaders("*");
     }
