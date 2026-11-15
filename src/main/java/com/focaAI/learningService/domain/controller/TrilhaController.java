@@ -24,11 +24,11 @@ public class TrilhaController {
         return new ResponseEntity<>(trilhaService.findAll(), HttpStatus.OK);
     }
 
-    @GetMapping(path = "/{titulo}")
+    @GetMapping(path = "/titulo/{titulo}")
     public ResponseEntity<TrilhaResponseDTO> findByTitulo(@PathVariable String titulo){
         return  new ResponseEntity<>(trilhaService.findByTitulo(titulo), HttpStatus.OK);
     }
-    @GetMapping(path = "/{assunto}")
+    @GetMapping(path = "/assunto/{assunto}")
     public ResponseEntity<TrilhaResponseDTO> findByAssunto(@PathVariable String assunto){
         return  new ResponseEntity<>(trilhaService.findByAssunto(assunto), HttpStatus.OK);
     }
