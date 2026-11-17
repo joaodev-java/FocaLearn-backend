@@ -7,7 +7,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
-    @Value("${api.cors.origins}")
+    @Value("${app.cors.origins}")
     private String[] origens;
     @Override
     public void addCorsMappings(CorsRegistry registry) {
