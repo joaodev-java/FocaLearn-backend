@@ -378,12 +378,8 @@ public class AssistantService {
         var trilhaData = trilhaService.findByAssunto(assunto);
 
         if(trilhaData != null){
-            try {
-                JsonNode raizData = objectMapper.valueToTree(trilhaData);
-                return embaralhar(raizData);
-            } catch (JsonProcessingException e) {
-                throw new RuntimeException(e);
-            }
+            JsonNode raizData = objectMapper.valueToTree(trilhaData);
+            return raizData.toString();
         }
 
         String promptAtual = PROMPT_DESAFIOS;
