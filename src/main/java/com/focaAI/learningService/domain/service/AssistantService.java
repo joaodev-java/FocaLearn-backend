@@ -7,12 +7,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.focaAI.learningService.domain.dto.ModuloDTO;
-import com.focaAI.learningService.domain.dto.PistaDTO;
 import com.focaAI.learningService.domain.dto.AssistantRequestDTO;
+import com.focaAI.learningService.domain.dto.TrilhaResponseDTO;
 import com.focaAI.learningService.domain.entity.Desafio;
 import com.focaAI.learningService.domain.entity.Trilha;
 import com.focaAI.learningService.domain.repository.DesafioRepository;
-import com.focaAI.learningService.domain.repository.TrilhaRepository;
 import com.focaAI.learningService.infraestructure.web.configuration.AiRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,8 +30,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class AssistantService {
 
-    private final DesafioRepository desafioRepository;
-    private final TrilhaRepository trilhaRepository;
     private final TrilhaService trilhaService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -65,15 +62,16 @@ public class AssistantService {
        Você é um professor que cria desafios educacionais em português do Brasil.
 
         Gere EXATAMENTE 15 desafios sobre o assunto informado ao final, nem mais nem menos, organizados em 3 módulos de 5 desafios cada. A dificuldade sobe de forma gradual, do primeiro ao último: o módulo 1 é facil, o módulo 2 é medio e o módulo 3 é dificil. Dentro de cada módulo, o quinto desafio fecha o bloco e é o mais difícil dele. O primeiro desafio responde diretamente à dúvida principal do aluno. Cada módulo cobre um bloco de conceitos diferente e coerente, sem repetir conceitos de outro módulo. Evite perguntas repetidas e informações incorretas. Se o assunto for vago, siga a interpretação mais comum dele.
-
-        ORDEM E TIPOS (siga a tabela, desafio por desafio):
-        Assuntos de programação:
-        Módulo 1 (facil): 1 escolha | 2 ordenar | 3 complete | 4 escolha | 5 bug
-        Módulo 2 (medio): 6 escolha | 7 ordenar | 8 complete | 9 bug | 10 escolha
-        Módulo 3 (dificil): 11 escolha | 12 ordenar | 13 complete | 14 bug | 15 central-investigacao
-        Outros assuntos (sem código): 15 "escolha", sendo 1 a 5 facil, 6 a 10 medio e 11 a 15 dificil, em ordem crescente.
-        A dificuldade vale também para o conteúdo do tipo: no bug facil o erro é evidente; no bug dificil é sutil e exige leitura atenta. No ordenar facil as linhas são poucas e diretas; no dificil há mais passos encadeados.
-
+        
+        ORDEM E TIPOS (siga a ordem exata, do desafio 1 ao 15):
+            Assuntos de programação:
+            Módulo 1 (facil): 1 escolha | 2 ordenar | 3 complete | 4 escolha | 5 bug
+            Módulo 2 (medio): 6 escolha | 7 ordenar | 8 complete | 9 bug | 10 escolha
+            Módulo 3 (dificil): 11 escolha | 12 ordenar | 13 complete | 14 bug | 15 central-investigacao
+            Outros assuntos (sem código): 15 "escolha", sendo 1 a 5 facil, 6 a 10 medio e 11 a 15 dificil, em ordem crescente.
+            A dificuldade vale também para o conteúdo do tipo: no bug facil o erro é evidente; no bug dificil é sutil e exige leitura atenta. No ordenar facil as linhas são poucas e diretas; no dificil há mais passos encadeados.
+            
+         
         REGRAS:
         - Retorne somente JSON válido e compacto (sem indentação), sem Markdown ou texto adicional.
         - Use uma trilha com título curto.
@@ -100,58 +98,42 @@ public class AssistantService {
         - "tipo" deve ser exatamente "escolha", "ordenar", "complete", "bug" ou "central-investigacao".
         
 
-        ESCOLHA:
-        Campos: "pergunta", "codigo", "opcoes", "correta".
-        - Exatamente 4 opções plausíveis, de tamanho semelhante, apenas uma correta.
-        - "correta": índice inteiro de 0 a 3. Varie a posição da correta ao longo dos 15 desafios.
-        - Não use "todas as anteriores" ou "nenhuma das anteriores".
-        - "codigo" é vazio, exceto quando um trecho for necessário.
+            ESCOLHA:
+            Campos: "tipo", "titulo", "dificuldade", "pergunta", "codigo", "opcoes", "correta", "dica", "explicacao".
+            - "codigo": string (vazia "" quando não houver trecho de código).
+            - "opcoes": array com exatamente 4 strings plausíveis e de tamanho semelhante; não use "todas/nenhuma das anteriores".
+            - "correta": inteiro de 0 a 3 (varie ao longo dos desafios).
+         
+            ORDENAR (somente programação):
+            Campos obrigatórios no mesmo nível do desafio: "tipo", "titulo", "dificuldade", "enunciado", "linhas", "dica", "explicacao".
+            - "enunciado": 1 frase curta indicando o objetivo do código a ser ordenado.
+            - "linhas": array JSON com EXATAMENTE 4 a 8 strings (mínimo 4, máximo 8), uma instrução por item, com indentação em espaços, já na ordem correta.
+            - Conte os elementos de "linhas": o tamanho do array deve ser >= 4 e <= 8. Não coloque linhas vazias como itens.
+            - Só pode existir UMA sequência válida: cada linha depende da anterior. Evite classes com campos, construtor e métodos de ordem livre.
+            - As linhas contêm somente o código, sem numeração, letras, marcadores ou prefixos ("1.", "a)", "-").
 
-        ORDENAR (somente programação):
-        Campos: "enunciado", "linhas".
-        - De 4 a 8 linhas, com indentação em espaços.
-        - "linhas" está na ordem correta e só pode existir UMA sequência válida: cada linha depende da anterior. Não use classes com campos, construtor e métodos, porque a ordem entre eles é livre.
-        - As linhas contêm somente o código, sem numeração, letras, marcadores ou qualquer prefixo (nada de "1.", "a)" ou "-"). O app embaralha e numera as posições.
-        - "linhas" deve possuir EXATAMENTE entre 4 e 8 elementos.
-        - Cada elemento representa uma única instrução de código.
-        - Não divida uma instrução em várias linhas desnecessariamente.
+            COMPLETE (somente programação):
+            Campos: "tipo", "titulo", "dificuldade", "pergunta", "codigo", "opcoes", "correta", "dica", "explicacao".
+            - "codigo": string única com 4 a 8 linhas separadas por \\n e indentação em espaços, contendo EXATAMENTE uma lacuna "___".
+            - "opcoes": array com exatamente 4 strings curtas e de tamanho parecido (1 correta e 3 erros comuns de iniciantes).
+            - "correta": inteiro de 0 a 3 (varie).
+         
+            BUG (somente programação):
+            Campos obrigatórios no mesmo nível do desafio: "tipo", "titulo", "dificuldade", "linhas", "linhaComBug", "correcao", "erradas", "dica", "explicacao".
+            - "linhas": array JSON com EXATAMENTE 5 a 8 strings (mínimo 5, máximo 8). Conte os elementos de "linhas" antes de responder: o tamanho deve ser >= 5 e <= 8.
+            - Cada item de "linhas" é uma linha de código com indentação em espaços. Não inclua linhas vazias.
+            - Exatamente UM erro típico de iniciante (limite de laço, "=" no lugar de "==", operador ou variável errados). Evite ponto e vírgula e erro de digitação.
+            - "linhaComBug": índice inteiro (0 até linhas.length - 1) da linha errada. As demais linhas estão corretas.
+            - "correcao": string com a linha errada reescrita corretamente (sem ficar igual à linha original).
+            - "erradas": array com exatamente 2 strings distintas entre si e diferentes da linha original e da "correcao".
         
-        COMPLETE (somente programação):
-        Campos: "pergunta", "codigo", "opcoes", "correta".
-        - "codigo" tem de 4 a 8 linhas, com indentação em espaços e uma quebra de linha JSON simples entre elas.
-        - Exatamente UMA lacuna, marcada com ___ (três underscores), no lugar de um trecho curto: palavra-chave, nome, operador ou expressão.
-        - "opcoes": 4 itens curtos e de tamanho parecido; só um completa corretamente. Os 3 erros são confusões reais de iniciantes.
-        - "correta": índice de 0 a 3. Varie a posição.
-        - "pergunta" diz o que o código deve fazer, em uma frase.
-        - O trecho que falta é inferível pelo contexto.
-        - "titulo" é obrigatório, mesmo neste tipo.
-        - O título deve descrever brevemente o objetivo do desafio.
-        - Nunca omita "titulo", "dica" ou "explicacao".
-
-        BUG (somente programação):
-        Campos: "linhas", "linhaComBug", "correcao", "erradas".
-        - "linhas": de 5 a 8 linhas, uma por item, com indentação em espaços.
-        - Conte as linhas antes de retornar o JSON.
-        - "linhas" deve conter EXATAMENTE entre 5 e 8 elementos.
-        - Não considere linhas vazias como elementos.
-        - Nunca ultrapasse 8 elementos.
-        - Exatamente UM erro típico de iniciante (limite de laço, "=" no lugar de "==", operador ou variável errados). Evite ponto e vírgula e erro de digitação.
-        - "linhaComBug": índice (a partir de 0) da linha errada. As demais estão corretas.
-        - "correcao": a linha errada reescrita corretamente, com a mesma indentação.
-        - "erradas": 2 linhas plausíveis, parecidas com "correcao", que NÃO corrigem o erro.
-
-        CENTRAL-INVESTIGACAO (somente programação):
-        Campos: "pergunta", "pistas", "causas", "correta".
-        - "pergunta" descreve um incidente ou sintoma a investigar, sem revelar a causa.
-        - "pistas": 4 ou 5 objetos com "id" (único), "nome" (curto), "tipo" ("log", "codigo", "config" ou "texto"), "conteudo" (evidência concreta, no máximo 4 linhas curtas) e "relevante" (true ou false).
-        - Pelo menos 2 pistas relevantes e pelo menos 1 de despiste. O despiste parece plausível, mas não contradiz os fatos.
-        - "causas": exatamente 4 hipóteses plausíveis; só uma explica o conjunto das evidências.
-        - "correta": índice de 0 a 3 da hipótese certa. Varie a posição.
-        - Não revele a causa no título, na pergunta nem nos nomes das pistas.
-        - "explicacao" justifica a causa usando as pistas.
-        - "dica" é obrigatória e deve orientar a investigação sem revelar a causa.
-        - "explicacao" deve justificar a hipótese correta utilizando as pistas.
-        - "titulo" deve ser curto e não revelar a causa.
+            CENTRAL-INVESTIGACAO (somente programação):
+            Campos: "tipo", "titulo", "dificuldade", "dica", "explicacao", "pergunta", "pistas", "causas", "correta".
+            - "pergunta": descreve o incidente/sintoma sem revelar a causa.
+            - "pistas": array com 4 ou 5 objetos {"id":"p1","nome":"...","tipo":"log|codigo|config|texto","conteudo":"...","relevante":true|false} (no máximo 4 linhas por "conteudo"; pelo menos 2 relevantes e 1 de despiste).
+            - "causas": array com exatamente 4 hipóteses; só uma explica todas as evidências.
+            - "correta": inteiro de 0 a 3 (varie).
+            - Não revele a causa no título, na pergunta nem nos nomes das pistas.
 
         FORMATO DA RESPOSTA:
         {"trilha":"Título do tema","modulos":[{"titulo":"Título do módulo","descricao":"O que o aluno vai dominar"}],"desafios":[{"tipo":"escolha","titulo":"Título","dificuldade":"facil","pergunta":"Pergunta","codigo":"","opcoes":["A","B","C","D"],"correta":0,"dica":"Dica","explicacao":"Explicação"}]}
@@ -170,7 +152,7 @@ public class AssistantService {
         9. Retorne somente o JSON.""";
 
     public AssistantService(
-            DesafioRepository desafioRepository, TrilhaRepository trilhaRepository, TrilhaService trilhaService, AiRateLimiter aiRateLimiter,
+             TrilhaService trilhaService, AiRateLimiter aiRateLimiter,
             @Value("${groq.api.key}") String apiKeyGroq,
             @Value("${groq.baseurl}") String baseUrlGroq,
             @Value("${groq.models}") List<String> modelsGroq,
@@ -180,8 +162,7 @@ public class AssistantService {
             //@Value("${anthropic.api-key}") String anthropicKey,
             //@Value("${anthropic.model}") String anthropicModel
             ) {
-        this.desafioRepository = desafioRepository;
-        this.trilhaRepository = trilhaRepository;
+
         this.trilhaService = trilhaService;
         this.aiRateLimiter = aiRateLimiter;
         this.apiKeyGroq = apiKeyGroq;
@@ -377,9 +358,8 @@ public class AssistantService {
     public String gerarDesafios(String assunto) {
         var trilhaData = trilhaService.findByAssunto(assunto);
 
-        if(trilhaData != null){
-            JsonNode raizData = objectMapper.valueToTree(trilhaData);
-            return raizData.toString();
+        if (trilhaData != null) {
+            return paraJson(trilhaData).toString();
         }
 
         String promptAtual = PROMPT_DESAFIOS;
@@ -491,66 +471,46 @@ public class AssistantService {
                         }
                     }
                 }
-                // 5. Retorna se atingiu o mínimo necessário
+                // Retorna se atingiu o mínimo necessário
                 if (validos.size() >= MINIMO) {
 
                     ((ObjectNode) raiz).set("desafios", validos);
+                    // o SEU embaralhar, só que ANTES de salvar (ele muda os mesmos nós de "validos")
+                    String jsonEmbaralhado = embaralhar(raiz);
 
-                    log.info(
-                            "Geração concluída. {} desafios válidos de {} recebidos.",
-                            validos.size(),
-                            desafios.size()
-                    );
+                    log.info("Geração concluída. {} desafios válidos de {} recebidos.",
+                            validos.size(), desafios.size());
 
                     Trilha trilha = new Trilha();
-                    trilha.setAssunto(assunto);
-                    trilha.setTitulo(raiz.path("titulo").asText("Trilha de " + assunto));
+                    trilha.setAssunto(assunto.trim());
+                    // a IA devolve o título em "trilha" (antes lia "titulo", que não existe)
+                    trilha.setTitulo(raiz.path("trilha").asText("Trilha de " + assunto));
 
                     JsonNode modulosNode = raiz.path("modulos");
                     if (modulosNode.isArray()) {
                         List<ModuloDTO> listaModulos = mapper.convertValue(
-                                modulosNode,
-                                new TypeReference<List<ModuloDTO>>() {}
-                        );
+                                modulosNode, new TypeReference<List<ModuloDTO>>() {});
                         trilha.setModulos(listaModulos);
                     }
 
-                    // Mapeia cada desafio validado
                     for (JsonNode dNode : validos) {
                         Desafio desafio = new Desafio();
                         desafio.setTipo(dNode.path("tipo").asText());
                         desafio.setTitulo(dNode.path("titulo").asText());
                         desafio.setDificuldade(dNode.path("dificuldade").asText());
-                        desafio.setPergunta(dNode.path("pergunta").asText(null));
-                        desafio.setCodigo(dNode.path("codigo").asText(null));
+                        desafio.setDica(dNode.path("dica").asText(""));
+                        desafio.setExplicacao(dNode.path("explicacao").asText(""));
 
-                        if (dNode.has("correta") && !dNode.path("correta").isNull()) {
-                            desafio.setCorreta(dNode.path("correta").asInt());
-                        }
-
-                        desafio.setDica(dNode.path("dica").asText(null));
-                        desafio.setExplicacao(dNode.path("explicacao").asText(null));
-
-                        // Conversões seguras para as colunas JSONB
-                        if (dNode.has("opcoes")) {
-                            desafio.setOpcoes(mapper.convertValue(dNode.path("opcoes"), new TypeReference<List<String>>() {}));
-                        }
-                        if (dNode.has("linhas")) {
-                            desafio.setLinhas(mapper.convertValue(dNode.path("linhas"), new TypeReference<List<String>>() {}));
-                        }
-                        if (dNode.has("pistas")) {
-                            desafio.setPistas(mapper.convertValue(dNode.path("pistas"), new TypeReference<List<PistaDTO>>() {}));
-                        }
-                        if (dNode.has("causas")) {
-                            desafio.setCausas(mapper.convertValue(dNode.path("causas"), new TypeReference<List<String>>() {}));
-                        }
+                        // tudo o que é específico do tipo vai inteiro, sem perder campo nem tipo
+                        ObjectNode resto = ((ObjectNode) dNode).deepCopy();
+                        resto.remove(List.of("tipo", "titulo", "dificuldade", "dica", "explicacao"));
+                        desafio.setConteudo(mapper.convertValue(resto, new TypeReference<Map<String, Object>>() {}));
 
                         trilha.addDesafio(desafio);
                     }
 
-                    // Salva no Supabase (o CascadeType.ALL grava os desafios e o JSONB dos módulos automaticamente)
-                    trilhaRepository.save(trilha);
-                    return embaralhar(raiz);
+                    trilhaService.save(trilha);
+                    return jsonEmbaralhado;                  // a primeira geração continua devolvendo o que já funciona
                 }
                 log.warn("Tentativa {}: somente {} desafios válidos de {}. Mínimo exigido: {}.",
                         tentativa, validos.size(), desafios.size(), MINIMO);
@@ -824,6 +784,29 @@ public class AssistantService {
         }
 
         return mapper.writeValueAsString(raiz);
+    }
+
+    private JsonNode paraJson(TrilhaResponseDTO t) {
+        ObjectNode raiz = mapper.createObjectNode();
+        raiz.put("id", t.id());
+        raiz.put("trilha", t.assunto());
+        raiz.put("titulo", t.titulo());             // o front lê "trilha"
+        raiz.set("modulos", mapper.valueToTree(t.modulos()));
+
+        ArrayNode lista = raiz.putArray("desafios");
+        for (Desafio d : t.desafios()) {
+            ObjectNode n = d.getConteudo() == null
+                    ? mapper.createObjectNode()
+                    : (ObjectNode) mapper.valueToTree(d.getConteudo());
+            n.put("id", d.getId());
+            n.put("tipo", d.getTipo());
+            n.put("titulo", d.getTitulo());
+            n.put("dificuldade", d.getDificuldade());
+            n.put("dica", d.getDica() == null ? "" : d.getDica());
+            n.put("explicacao", d.getExplicacao() == null ? "" : d.getExplicacao());
+            lista.add(n);
+        }
+        return raiz;
     }
 
 

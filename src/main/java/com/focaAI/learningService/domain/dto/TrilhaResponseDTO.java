@@ -1,5 +1,7 @@
 package com.focaAI.learningService.domain.dto;
 
+import com.focaAI.learningService.domain.entity.Desafio;
+
 import java.util.List;
 
 public record TrilhaResponseDTO(
@@ -7,5 +9,5 @@ public record TrilhaResponseDTO(
         String assunto,
         String titulo,
         List<ModuloDTO> modulos,
-        List<DesafioResponseDTO> desafios
+        List<Desafio> desafios
 ) {}

@@ -1,6 +1,7 @@
 package com.focaAI.learningService.domain.service;
 
 import com.focaAI.learningService.domain.dto.TrilhaResponseDTO;
+import com.focaAI.learningService.domain.entity.Trilha;
 import com.focaAI.learningService.domain.repository.TrilhaRepository;
 import com.focaAI.learningService.infraestructure.web.mapper.TrilhaMapper;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,10 @@ public class TrilhaService {
     }
 
     public TrilhaResponseDTO findByAssunto(String assunto){
-        return  trilhaMapper.trilhaToTrilhaResponseDTO(trilhaRepository.findByAssunto(assunto));
+        return  trilhaMapper.trilhaToTrilhaResponseDTO(trilhaRepository.findByAssuntoIgnoreCase(assunto));
+    }
+
+    public void save(Trilha trilha){
+        trilhaRepository.save(trilha);
     }
 }

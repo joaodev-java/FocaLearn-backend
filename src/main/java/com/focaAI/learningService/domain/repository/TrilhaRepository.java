@@ -10,4 +10,6 @@ public interface TrilhaRepository extends JpaRepository<Trilha, Id> {
     Trilha findByTitulo(String titulo);
 
     Trilha findByAssunto(String assunto);
+
+    Trilha findByAssuntoIgnoreCase(String assunto);
 }

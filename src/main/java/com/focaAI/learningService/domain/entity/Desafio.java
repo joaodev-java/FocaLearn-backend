@@ -10,7 +10,9 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "desafios")
@@ -34,12 +36,6 @@ public class Desafio {
     private String titulo;
     @Column(name = "dificuldade", columnDefinition = "TEXT")
     private String dificuldade;
-    @Column(name = "pergunta", columnDefinition = "TEXT")
-    private String pergunta;
-    @Column(name = "codigo", columnDefinition = "TEXT")
-    private String codigo;
-    @Column(name = "correta", columnDefinition = "TEXT")
-    private Integer correta;
     @Column(name = "dica", columnDefinition = "TEXT")
     private String dica;
     @Column(name = "explicacao", columnDefinition = "TEXT")
@@ -47,20 +43,7 @@ public class Desafio {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
-    private List<String> opcoes;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
-    private List<String> linhas;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
-    private List<PistaDTO> pistas;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
-    private List<String> causas;
-
+    private Map<String, Object> conteudo;
 
 
 

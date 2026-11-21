@@ -12,6 +12,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "trilhas")
@@ -32,8 +33,11 @@ public class Trilha {
     @Column(name = "modulos", columnDefinition = "jsonb")
     private List<ModuloDTO> modulos = new ArrayList<>();
 
-    @OneToMany(mappedBy = "trilha", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "trilha", cascade = CascadeType.ALL)
+    @OrderBy("id ASC")
     private List<Desafio> desafios = new ArrayList<>();
+
+
 
     public void addDesafio(Desafio desafio) {
         this.desafios.add(desafio);
